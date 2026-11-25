@@ -55,6 +55,49 @@ let form = { type:'out', cat:'makan', id:null };
 let detailId = null;
 let showAll = false;
 let typeFilter = '';
+let shownBal = null;
+let curBal = 0;
+let balRaf = 0;
+let lastDonutSig = '';
+const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function fmtBal(v){
+  const r = Math.round(v);
+  return (r < 0 ? '−' : '') + rp(Math.abs(r));
+}
+function setHeroBal(balEl, target){
+  const rm = reducedMotion();
+  if (!rm && shownBal === target && balRaf) return;
+  if (balRaf) { cancelAnimationFrame(balRaf); balRaf = 0; }
+  if (rm || shownBal === target) {
+    shownBal = target;
+    curBal = target;
+    balEl.textContent = fmtBal(target);
+    balEl.classList.toggle('neg', target < 0);
+    return;
+  }
+  const from = shownBal === null ? 0 : curBal;
+  shownBal = target;
+  if (from === target) {
+    curBal = target;
+    balEl.textContent = fmtBal(target);
+    balEl.classList.toggle('neg', target < 0);
+    return;
+  }
+  const dur = 300;
+  const t0 = performance.now();
+  const tick = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const ease = 1 - Math.pow(1 - p, 3.5);
+    curBal = from + (target - from) * ease;
+    const rounded = p < 1 ? Math.round(curBal) : target;
+    balEl.textContent = fmtBal(rounded);
+    balEl.classList.toggle('neg', rounded < 0);
+    if (p < 1) balRaf = requestAnimationFrame(tick);
+    else { curBal = target; balRaf = 0; }
+  };
+  balRaf = requestAnimationFrame(tick);
+}
 
 function load(){
   try {
@@ -195,8 +238,7 @@ function renderHome(){
   const dbtMonth = list.filter(t => t.type === 'dbt').reduce((a,t) => a + t.amt, 0);
 
   const balEl = document.getElementById('hBal');
-  balEl.textContent = (closing < 0 ? '−' : '') + rp(Math.abs(closing));
-  balEl.classList.toggle('neg', closing < 0);
+  setHeroBal(balEl, closing);
   document.getElementById('hBalLbl').textContent = 'Duit Lo Sekarang';
 
   document.getElementById('hIn').textContent  = rp(tin, true);
@@ -262,15 +304,31 @@ function renderHome(){
     {id:'ast', label:'Aset', color:'#ffb340'},
     {id:'dbt', label:'Pinjaman', color:'#ff9f1c'}
   ];
-  chipWrap.innerHTML = types.map(t => `<button class="chip${typeFilter === t.id ? ' on' : ''}" data-type="${t.id}" style="--c:${t.color}">${t.label}</button>`).join('');
-  // Pasang handler ULANG setelah innerHTML ditulis
-  chipWrap.querySelectorAll('.chip').forEach(btn => {
-    btn.onclick = () => {
-      typeFilter = btn.dataset.type || '';
-      chipWrap.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === btn));
-      renderAll();
-    };
-  });
+  if (!chipWrap.dataset.ready) {
+    chipWrap.innerHTML = types.map(t => `<button class="chip${typeFilter === t.id ? ' on' : ''}" data-type="${t.id}" style="--c:${t.color}">${t.label}</button>`).join('');
+    chipWrap.dataset.ready = '1';
+    chipWrap.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('animationend', () => btn.classList.remove('chip-pop'));
+      btn.onclick = () => {
+        const next = btn.dataset.type || '';
+        const changed = typeFilter !== next;
+        typeFilter = next;
+        chipWrap.querySelectorAll('.chip').forEach(x => {
+          x.classList.toggle('on', x === btn);
+          x.classList.remove('chip-pop');
+        });
+        if (changed && !reducedMotion()) {
+          void btn.offsetWidth;
+          btn.classList.add('chip-pop');
+        }
+        renderAll();
+      };
+    });
+  } else {
+    chipWrap.querySelectorAll('.chip').forEach(btn => {
+      btn.classList.toggle('on', (btn.dataset.type || '') === typeFilter);
+    });
+  }
 
   // Populate filter select
   const filterSel = document.getElementById('filterCat');
@@ -298,14 +356,19 @@ function renderDonut(list, tout){
   arcs.innerHTML = ''; legend.innerHTML = '';
 
   if (!rows.length){
+    lastDonutSig = cursor + '|empty';
     document.getElementById('donutVal').textContent = '—';
     legend.innerHTML = '<div class="empty">Belum ada pengeluaran<br>bulan ini 🎉</div>';
     return;
   }
   document.getElementById('donutVal').textContent = rp(tout, true);
 
+  const sig = cursor + '|' + rows.map(([k, v]) => k + ':' + v).join(',');
+  const animate = !reducedMotion() && sig !== lastDonutSig;
+  lastDonutSig = sig;
+
   let off = 0;
-  rows.forEach(([cid, amt]) => {
+  rows.forEach(([cid, amt], i) => {
     const c = catOf(cid, 'out');
     const len = (amt / tout) * C;
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -317,14 +380,22 @@ function renderDonut(list, tout){
     el.setAttribute('stroke-dasharray', `${Math.max(len - 2.5, 1)} ${C}`);
     el.setAttribute('stroke-dashoffset', -off);
     el.style.opacity = .95;
+    if (animate) {
+      el.classList.add('donut-arc');
+      el.style.setProperty('--i', Math.min(i, 5));
+    }
     arcs.appendChild(el);
     off += len;
   });
 
-  rows.slice(0, 5).forEach(([cid, amt]) => {
+  rows.slice(0, 5).forEach(([cid, amt], i) => {
     const c = catOf(cid, 'out');
     const d = document.createElement('div');
     d.className = 'li';
+    if (animate) {
+      d.classList.add('li-in');
+      d.style.setProperty('--i', i);
+    }
     d.innerHTML = `<i class="sw" style="background:${c.c}"></i>
       <span class="nm">${c.n}</span>
       <span class="am">${Math.round(amt/tout*100)}%</span>`;
@@ -374,7 +445,15 @@ function renderList(list, mountId, limit, filterCat){
     html += '</div>';
   });
   mount.innerHTML = html;
-  mount.querySelectorAll('.row').forEach(r => r.onclick = () => openDetail(r.dataset.id));
+  const rm = reducedMotion();
+  mount.querySelectorAll('.row').forEach((r, i) => {
+    if (!rm && i < 8) {
+      r.classList.add('row-in');
+      r.style.setProperty('--i', i);
+      r.addEventListener('animationend', () => r.classList.remove('row-in'), { once: true });
+    }
+    r.onclick = () => openDetail(r.dataset.id);
+  });
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
 
@@ -503,7 +582,21 @@ function renderCats(){
   g.innerHTML = list.map(c =>
     `<button class="cat ${c.id === form.cat ? 'on':''}" data-c="${c.id}">${c.i}<b>${c.n}</b></button>`
   ).join('');
-  g.querySelectorAll('.cat').forEach(b => b.onclick = () => { form.cat = b.dataset.c; renderCats(); });
+  g.querySelectorAll('.cat').forEach(b => {
+    b.addEventListener('animationend', () => b.classList.remove('cat-pop'));
+    b.onclick = () => {
+      const changed = form.cat !== b.dataset.c;
+      form.cat = b.dataset.c;
+      g.querySelectorAll('.cat').forEach(x => {
+        x.classList.toggle('on', x === b);
+        x.classList.remove('cat-pop');
+      });
+      if (changed && !reducedMotion()) {
+        void b.offsetWidth;
+        b.classList.add('cat-pop');
+      }
+    };
+  });
 }
 
 function saveTx(){
@@ -599,9 +692,32 @@ function closeSheets(){
 
 /* ---------- views ---------- */
 function switchView(v){
-  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
-  document.querySelectorAll('.nav button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  window.scrollTo({ top:0, behavior:'smooth' });
+  const prev = document.querySelector('.view.on');
+  const changed = !prev || prev.id !== 'v-' + v;
+  const rm = reducedMotion();
+  document.querySelectorAll('.view').forEach(s => {
+    const isTarget = s.id === 'v-' + v;
+    s.classList.toggle('on', isTarget);
+    if (isTarget && changed && !rm) {
+      s.classList.remove('view-in-l', 'view-in-r');
+      void s.offsetWidth;
+      s.classList.add(v === 'stats' ? 'view-in-r' : 'view-in-l');
+      s.addEventListener('animationend', () => s.classList.remove('view-in-l', 'view-in-r'), { once: true });
+    }
+  });
+  document.querySelectorAll('.nav button[data-view]').forEach(b => {
+    const active = b.dataset.view === v;
+    b.classList.toggle('on', active);
+    if (active && changed && !rm) {
+      b.classList.remove('nav-pop');
+      void b.offsetWidth;
+      b.classList.add('nav-pop');
+      b.addEventListener('animationend', () => b.classList.remove('nav-pop'), { once: true });
+    }
+  });
+  const navIn = document.querySelector('.nav-in');
+  if (navIn) navIn.classList.toggle('stats-on', v === 'stats');
+  window.scrollTo({ top:0, behavior: rm ? 'auto' : 'smooth' });
 }
 
 /* ---------- saldo awal ---------- */
@@ -704,7 +820,16 @@ function init(){
   const g = h < 11 ? 'Pagi' : h < 15 ? 'Siang' : h < 19 ? 'Sore' : 'Malam';
   document.getElementById('greet').textContent = `${g}, catatan keuangan lo`;
 
-  document.getElementById('btnAdd').onclick = () => openTx();
+  const btnAdd = document.getElementById('btnAdd');
+  btnAdd.addEventListener('animationend', () => btnAdd.classList.remove('fab-bounce'));
+  btnAdd.onclick = () => {
+    if (!reducedMotion()) {
+      btnAdd.classList.remove('fab-bounce');
+      void btnAdd.offsetWidth;
+      btnAdd.classList.add('fab-bounce');
+    }
+    openTx();
+  };
   document.getElementById('btnSave').onclick = saveTx;
   document.getElementById('btnDelete').onclick = delTx;
   document.getElementById('segOut').onclick = () => setSeg('out');
@@ -756,18 +881,28 @@ function init(){
   // swipe down to close sheets
   document.querySelectorAll('.sheet').forEach(sh => {
     let y0 = null;
-    sh.addEventListener('touchstart', e => { if (sh.scrollTop <= 0) y0 = e.touches[0].clientY; });
+    sh.addEventListener('touchstart', e => { if (sh.scrollTop <= 0) y0 = e.touches[0].clientY; }, { passive: true });
     sh.addEventListener('touchmove', e => {
       if (y0 === null) return;
       const dy = e.touches[0].clientY - y0;
-      if (dy > 0) sh.style.transform = `translateY(${dy}px)`;
-    });
-    sh.addEventListener('touchend', e => {
-      if (y0 === null) return;
-      const dy = (e.changedTouches[0].clientY - y0);
+      if (dy > 0) {
+        sh.classList.add('dragging');
+        sh.style.transform = `translateY(${dy}px)`;
+      }
+    }, { passive: true });
+    const endDrag = (dy) => {
+      sh.classList.remove('dragging');
       sh.style.transform = '';
       if (dy > 90) closeSheets();
       y0 = null;
+    };
+    sh.addEventListener('touchend', e => {
+      if (y0 === null) return;
+      endDrag(e.changedTouches[0].clientY - y0);
+    });
+    sh.addEventListener('touchcancel', () => {
+      if (y0 === null) return;
+      endDrag(0);
     });
   });
 
