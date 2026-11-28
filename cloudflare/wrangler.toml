@@ -10,7 +10,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "dompet"
-database_id = "d3c03863-6a34-42ea-a894-4c3adc88c5dc"
+database_id = "84d0d8c8-2a59-4c0d-8225-8e5888a81e9a"
 
 # Tidak ada secret global: kunci dibuat per ruang lewat POST /api/room
 # dan disimpan sebagai hash SHA-256 di tabel `rooms`.
