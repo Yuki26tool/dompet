@@ -59,6 +59,20 @@ let shownBal = null;
 let curBal = 0;
 let balRaf = 0;
 let lastDonutSig = '';
+let searchQ = '';
+/* v51: kategori terakhir per tipe, diingat antar sesi (kunci terpisah dari data utama) */
+const LASTCAT_KEY = 'dompet.lastcat.v1';
+let lastCat = {};
+try { lastCat = JSON.parse(localStorage.getItem(LASTCAT_KEY) || '{}') || {}; } catch(e){ lastCat = {}; }
+function rememberCat(type, cat){
+  if (lastCat[type] === cat) return;
+  lastCat[type] = cat;
+  try { localStorage.setItem(LASTCAT_KEY, JSON.stringify(lastCat)); } catch(e){}
+}
+function lastCatFor(type){
+  const c = lastCat[type];
+  return c && poolOf(type).some(x => x.id === c) ? c : null;
+}
 const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 function fmtBal(v){
@@ -358,7 +372,7 @@ function renderDonut(list, tout){
   if (!rows.length){
     lastDonutSig = cursor + '|empty';
     document.getElementById('donutVal').textContent = '—';
-    legend.innerHTML = '<div class="empty">Belum ada pengeluaran<br>bulan ini 🎉</div>';
+    legend.innerHTML = '<div class="empty empty-rich"><div class="empty-ico">🎉</div><b>Belum ada pengeluaran</b><span>Bulan ini masih bersih — pertahankan!</span></div>';
     return;
   }
   document.getElementById('donutVal').textContent = rp(tout, true);
@@ -412,11 +426,27 @@ function renderDonut(list, tout){
 function renderList(list, mountId, limit, filterCat){
   const mount = document.getElementById(mountId);
   if (!list.length){
-    mount.innerHTML = '<div class="empty" style="padding:30px 0">Belum ada catatan.<br>Tekan tombol + buat mulai.</div>';
+    mount.innerHTML = '<div class="empty empty-rich"><div class="empty-ico">📭</div><b>Belum ada catatan</b><span>Tekan tombol + buat mulai nyatet bulan ini.</span></div>';
     return;
   }
   const sorted = [...list].sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  const shown = limit ? sorted.slice(0, limit) : sorted;
+  const q = searchQ;
+  const filtered = sorted.filter(t => {
+    if (filterCat && t.cat !== filterCat) return false;
+    if (typeFilter && t.type !== typeFilter) return false;
+    if (q){
+      const hay = ((t.note || '') + ' ' + catOf(t.cat, t.type).n).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  if (!filtered.length){
+    mount.innerHTML = q
+      ? `<div class="empty empty-rich"><div class="empty-ico">🔍</div><b>Tidak ketemu</b><span>Tidak ada catatan yang cocok dengan &ldquo;${esc(q)}&rdquo; bulan ini.</span></div>`
+      : '<div class="empty empty-rich"><div class="empty-ico">🧹</div><b>Tidak ada yang cocok</b><span>Filter aktif menyembunyikan semua catatan bulan ini.</span></div>';
+    return;
+  }
+  const shown = limit ? filtered.slice(0, limit) : filtered;
 
   const groups = {};
   shown.forEach(t => { (groups[t.date] = groups[t.date] || []).push(t); });
@@ -428,13 +458,11 @@ function renderList(list, mountId, limit, filterCat){
     html += `<div class="dayhead"><span>${dayLabel(date)}</span>
       <span class="net" style="color:${net>=0?'#22d68a':'#ff8b9b'}">${net>=0?'+':'−'}${rp(Math.abs(net),true).replace('Rp ','')}</span></div><div class="list">`;
     items.forEach(t => {
-      if (filterCat && t.cat !== filterCat) return;
-      if (typeFilter && t.type !== typeFilter) return;
       const c = catOf(t.cat, t.type);
       const sign = t.type === 'in' ? '+' : t.type === 'out' ? '−' : '';
       const cls = t.type === 'in' ? 'g' : t.type === 'out' ? 'r' : 'b';
       html += `<div class="row" data-id="${t.id}">
-        <div class="av">${c.i}</div>
+        <div class="av" style="background:${c.c}24;border-color:${c.c}55">${c.i}</div>
         <div class="body">
           <div class="t">${esc(t.note || c.n)}</div>
           <div class="c"><span style="color:${c.c}">${c.n}</span></div>
@@ -485,7 +513,7 @@ function renderStats(){
   list.filter(t => t.type === 'out').forEach(t => byCat[t.cat] = (byCat[t.cat]||0) + t.amt);
   const rows = Object.entries(byCat).sort((a,b) => b[1]-a[1]);
   const bars = document.getElementById('sBars');
-  if (!rows.length){ bars.innerHTML = '<div class="empty">Belum ada pengeluaran bulan ini</div>'; }
+  if (!rows.length){ bars.innerHTML = '<div class="empty empty-rich"><div class="empty-ico">📊</div><b>Belum ada pengeluaran</b><span>Grafik kategori muncul setelah ada pengeluaran bulan ini.</span></div>'; }
   else {
     const max = rows[0][1];
     bars.innerHTML = rows.map(([cid, amt]) => {
@@ -498,6 +526,8 @@ function renderStats(){
     }).join('');
   }
 
+  renderTrend();
+
   // tren: hanya bulan yang ada isinya, maksimal 6 bulan terakhir
   const ml = [];
   for (let i = 5; i >= 0; i--) {
@@ -509,7 +539,7 @@ function renderStats(){
 
   const mount = document.getElementById('sMonths');
   if (!ml.length){
-    mount.innerHTML = '<div class="empty">Belum ada data untuk dibandingkan.<br>Catat beberapa transaksi dulu.</div>';
+    mount.innerHTML = '<div class="empty empty-rich"><div class="empty-ico">🗓️</div><b>Belum ada data</b><span>Catat beberapa transaksi dulu buat perbandingan antar bulan.</span></div>';
     return;
   }
   mount.innerHTML = ml.map(k => {
@@ -535,6 +565,36 @@ function renderStats(){
   });
 }
 
+/* ---------- tren 6 bulan (statistik) ---------- */
+function renderTrend(){
+  const mount = document.getElementById('sTrend');
+  if (!mount) return;
+  const keys = [];
+  for (let i = 5; i >= 0; i--) keys.push(shiftMonth(cursor, -i));
+  const data = keys.map(k => {
+    const l = inMonth(k);
+    return { k,
+      tin:  l.filter(t => t.type === 'in').reduce((a,t) => a + t.amt, 0),
+      tout: l.filter(t => t.type === 'out').reduce((a,t) => a + t.amt, 0) };
+  });
+  const max = Math.max(1, ...data.map(d => Math.max(d.tin, d.tout)));
+  const rm = reducedMotion();
+  mount.innerHTML = data.map((d, i) => {
+    const [y, m] = d.k.split('-');
+    const lbl = MONTHS[+m - 1].slice(0, 3) + (y !== cursor.slice(0, 4) ? " ’" + y.slice(2) : '');
+    const bar = (v, cls) => `<i class="tb ${cls}${v ? '' : ' zero'}${rm ? '' : ' tb-in'}" style="--h:${v ? Math.max(Math.round(v / max * 100), 4) : 2}%;--i:${i}"></i>`;
+    const val = (v, cls) => v ? `<span class="${cls}">${rp(v, true).replace('Rp ', '')}</span>` : '<span>–</span>';
+    return `<div class="tcol${d.k === cursor ? ' on' : ''}" data-m="${d.k}" title="${monthLabel(d.k)} — masuk ${rp(d.tin, true)}, keluar ${rp(d.tout, true)}">
+      <div class="tv">${val(d.tin, 'g')}${val(d.tout, 'r')}</div>
+      <div class="tbars">${bar(d.tin, 'g')}${bar(d.tout, 'r')}</div>
+      <div class="tm">${lbl}</div>
+    </div>`;
+  }).join('');
+  mount.querySelectorAll('.tcol').forEach(el => el.onclick = () => {
+    cursor = el.dataset.m; renderAll(); switchView('home');
+  });
+}
+
 /* ---------- form ---------- */
 function openTx(preset){
   form = Object.assign({ type:'out', cat:'makan', id:null }, preset || {});
@@ -544,6 +604,7 @@ function openTx(preset){
 
   const rec = editing ? db.tx.find(t => t.id === form.id) : null;
   if (rec) { form.type = rec.type; form.cat = rec.cat; }
+  if (!editing) { const lc = lastCatFor(form.type); if (lc) form.cat = lc; }
   setSeg(form.type);
   document.getElementById('fAmount').value = rec ? rec.amt.toLocaleString('id-ID') : '';
   document.getElementById('fNote').value   = rec ? (rec.note || '') : '';
@@ -568,6 +629,7 @@ function setSeg(type){
   const ph = { in:'misal: gaji november', out:'misal: nasi padang',
                sav:'misal: nabung bulanan', ast:'misal: beli laptop' };
   document.getElementById('fNote').placeholder = ph[type] || '';
+  if (!form.id) { const lc = lastCatFor(type); if (lc) form.cat = lc; }
   const pool = poolOf(type);
   if (!pool.some(c => c.id === form.cat)) form.cat = pool[0].id;
   /* field saldo awal & tombol hapus hanya relevan untuk arus kas */
@@ -611,6 +673,7 @@ function saveTx(){
     toast('Transaksi diubah');
   } else {
     db.tx.push({ id:uid(), type:form.type, amt, cat:form.cat, note, date, updated:Date.now() });
+    rememberCat(form.type, form.cat);
     toast({ in:'Pemasukan tercatat ✓', out:'Pengeluaran tercatat ✓',
             sav:'Tabungan dicatat ✓', ast:'Aset dicatat ✓' }[form.type] || 'Tercatat ✓');
   }
@@ -640,7 +703,7 @@ function openDetail(id){
   const isDbt = t.type === 'dbt';
   document.getElementById('detailBody').innerHTML = `
     <div style="text-align:center;padding:6px 0 20px">
-      <div class="av" style="width:64px;height:64px;flex:none;margin:0 auto 14px;font-size:30px;border-radius:20px">${c.i}</div>
+      <div class="av" style="width:64px;height:64px;flex:none;margin:0 auto 14px;font-size:30px;border-radius:20px;background:${c.c}24;border-color:${c.c}55">${c.i}</div>
       <div style="font-size:27px;font-weight:800;letter-spacing:-.5px;color:${typeCol(t.type)};font-variant-numeric:tabular-nums">
         ${t.type==='in'?'+':t.type==='out'?'−':''}${rp(t.amt)}
       </div>
@@ -907,6 +970,41 @@ function init(){
   });
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+
+  /* v51: pencarian catatan */
+  const fSearch = document.getElementById('fSearch');
+  if (fSearch) {
+    let sT = null;
+    fSearch.addEventListener('input', () => {
+      clearTimeout(sT);
+      sT = setTimeout(() => { searchQ = fSearch.value.trim().toLowerCase(); renderAll(); }, 120);
+    });
+  }
+
+  /* v51: keypad nominal di sheet transaksi */
+  const kp = document.getElementById('keypad');
+  if (kp) {
+    const amtEl = document.getElementById('fAmount');
+    if (window.matchMedia && matchMedia('(pointer:coarse)').matches) amtEl.inputMode = 'none';
+    kp.querySelectorAll('button[data-k]').forEach(b => {
+      b.onclick = () => {
+        let digits = amtEl.value.replace(/\D/g, '');
+        const k = b.dataset.k;
+        if (k === 'del') digits = digits.slice(0, -1);
+        else if (k === '000') { if (digits) digits += '000'; }
+        else digits += k;
+        digits = digits.slice(0, 13).replace(/^0+(?=\d)/, '');
+        amtEl.value = digits;
+        amtEl.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+    });
+  }
+
+  /* v51: fade-up berjenjang sekali saat beranda pertama tampil */
+  if (!reducedMotion()) {
+    document.querySelectorAll('#v-home .hero, #v-home .panel, #v-home .sec-title, #v-home .chip-row, #v-home .filter-row')
+      .forEach((el, i) => { el.classList.add('rise'); el.style.setProperty('--i', i); });
+  }
 
   renderAll();
 }

@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=51">
 </head>
 <body>
 
@@ -131,6 +131,7 @@
       <button class="chip" data-type="dbt"><span>Pinjaman</span></button>
     </div>
     <div class="filter-row">
+      <input id="fSearch" class="filter-search" type="search" placeholder="Cari catatan…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Cari catatan">
       <select id="filterCat" class="filter-select">
         <option value="">Semua kategori</option>
       </select>
@@ -166,12 +167,17 @@
     <div class="sec-title"><h2>Pengeluaran per kategori</h2></div>
     <div class="panel"><div class="bars" id="sBars"></div></div>
 
+    <div class="sec-title">
+      <h2>Tren 6 bulan</h2>
+      <span class="trend-key"><i class="dot g"></i>Masuk<i class="dot r"></i>Keluar</span>
+    </div>
+    <div class="panel"><div class="trend" id="sTrend"></div></div>
+
     <div class="sec-title"><h2>Bulan-bulan terakhir</h2></div>
     <div class="monthlist" id="sMonths"></div>
   </section>
 
-</body>
-</div>
+</div><!-- /.app -->
 
 <!-- saldo awal -->
 <div class="sheet" id="sheetSaldo">
@@ -248,6 +254,20 @@
       <span>Rp</span>
       <input id="fAmount" type="text" inputmode="numeric" placeholder="0" autocomplete="off">
     </div>
+    <div class="keypad" id="keypad" aria-label="Keypad nominal">
+      <button type="button" data-k="1">1</button>
+      <button type="button" data-k="2">2</button>
+      <button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button>
+      <button type="button" data-k="5">5</button>
+      <button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button>
+      <button type="button" data-k="8">8</button>
+      <button type="button" data-k="9">9</button>
+      <button type="button" data-k="000" class="k-alt">000</button>
+      <button type="button" data-k="0">0</button>
+      <button type="button" data-k="del" class="k-alt" aria-label="Hapus digit">⌫</button>
+    </div>
   </div>
 
   <div class="field">
@@ -295,7 +315,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="sync.js?v=50"></script>
-<script src="app.js?v=50"></script>
+<script src="sync.js?v=51"></script>
+<script src="app.js?v=51"></script>
 </body>
 </html>

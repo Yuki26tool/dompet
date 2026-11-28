@@ -77,12 +77,39 @@ input,select{font-family:inherit}
   transition:transform .18s var(--ease-out),opacity .18s var(--ease-out);
 }
 .icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn{position:relative}
+/* indikator sync — state diset sync.js via data-state (ok | wait | err | lainnya) */
+.sync-dot{
+  position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;
+  background:#5a6178;opacity:.55;
+  box-shadow:0 0 0 2px var(--card);
+  pointer-events:none;
+}
+.sync-dot[data-state="ok"]{background:var(--green);opacity:1;box-shadow:0 0 0 2px var(--card),0 0 8px rgba(34,214,138,.9)}
+.sync-dot[data-state="err"]{background:var(--red);opacity:1;box-shadow:0 0 0 2px var(--card),0 0 7px rgba(255,92,114,.75)}
+.sync-dot[data-state="wait"]{background:var(--amber);opacity:1;box-shadow:0 0 0 2px var(--card),0 0 7px rgba(255,179,64,.7)}
+.sync-dot[data-state="wait"]::after{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:var(--amber);
+  animation:syncPulse 1.2s var(--ease-out) infinite;
+}
 /* ── balance hero ── */
 .hero{
   position:relative;overflow:hidden;border-radius:24px;padding:20px;
-  background:linear-gradient(150deg,#242b52 0%,#171c30 48%,#11172a 100%);
+  isolation:isolate;
+  background:
+    radial-gradient(120% 85% at 0% 0%, rgba(124,108,255,.20), transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, rgba(34,214,138,.06), transparent 60%),
+    linear-gradient(150deg,#242b52 0%,#171c30 48%,#11172a 100%);
   border:1px solid rgba(139,124,255,.38);
-  box-shadow:0 18px 44px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 42px rgba(124,108,255,.07);
+  box-shadow:0 18px 44px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.28), inset 0 0 42px rgba(124,108,255,.07);
+}
+/* kilau kaca: garis highlight tepi atas + sheen lembut (tanpa backdrop-filter) */
+.hero::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(90deg,transparent 4%,rgba(255,255,255,.55) 50%,transparent 96%) top/100% 1px no-repeat,
+    linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,0) 38%);
 }
 .hero::after{
   content:"";position:absolute;width:230px;height:230px;border-radius:50%;
@@ -195,12 +222,34 @@ input,select{font-family:inherit}
 .fchip:not(.on){opacity:.7}
 
 /* filter select */
+.filter-row{display:flex;gap:8px;align-items:stretch}
+.filter-row .filter-select{flex:1 1 42%;min-width:0;padding-right:32px;text-overflow:ellipsis}
+.filter-search{
+  -webkit-appearance:none;appearance:none;
+  flex:1 1 58%;min-width:0;padding:10px 12px 10px 34px;border-radius:10px;
+  background:var(--card);border:1px solid var(--line);color:var(--txt);font-size:13px;outline:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238b93a7' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:12px center;
+  transition:border-color .16s var(--ease-out),box-shadow .16s var(--ease-out);
+}
+.filter-search::placeholder{color:#5f6780}
+.filter-search::-webkit-search-cancel-button{filter:invert(.6)}
+.filter-search:focus{border-color:#7c6cff;box-shadow:0 0 0 3px rgba(124,108,255,.15)}
 .filter-select{width:100%;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:13px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b93a7' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 .filter-select:focus{outline:none;border-color:#7c6cff;box-shadow:0 0 0 3px rgba(124,108,255,.15)}
 /* ── donut ── */
 .panel{
-  background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--card);
+  position:relative;isolation:isolate;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0) 40%),
+    radial-gradient(140% 90% at 100% 0%,rgba(124,108,255,.08),transparent 60%),
+    var(--card);
   border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 34px -24px rgba(0,0,0,.9);
+}
+.panel::before{
+  content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.32) 50%,transparent);
 }
 .panel-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .panel-h span{font-size:11px;color:var(--muted)}
@@ -225,6 +274,19 @@ input,select{font-family:inherit}
 .legend .nm{flex:1;color:#c2c8d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .legend .am{font-weight:650;font-variant-numeric:tabular-nums;color:#e6eaf3}
 .empty{color:var(--muted);font-size:12px;text-align:center;padding:18px 0}
+/* empty state yang niat: ikon besar + dua baris teks */
+.empty.empty-rich{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 8px;line-height:1.4}
+.empty-rich .empty-ico{
+  width:54px;height:54px;border-radius:18px;display:grid;place-items:center;
+  font-size:26px;line-height:1;margin-bottom:8px;
+  background:radial-gradient(circle at 30% 25%,rgba(124,108,255,.24),rgba(124,108,255,.06) 70%);
+  border:1px solid rgba(124,108,255,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 10px 24px -14px rgba(124,108,255,.7);
+}
+.empty-rich b{font-size:13px;font-weight:700;color:#d5d9e6}
+.empty-rich span{font-size:11.5px;color:var(--muted);max-width:260px}
+.legend .empty-rich{padding:6px 0}
+.legend .empty-rich .empty-ico{width:44px;height:44px;font-size:21px;border-radius:15px;margin-bottom:6px}
 /* ── transaction list ── */
 .sec-title{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}
 .sec-title h2,.panel-h h2{
@@ -393,6 +455,19 @@ input,select{font-family:inherit}
 }
 .amount-box input:focus{border:0;box-shadow:none;outline:none}
 .amount-box input::placeholder{color:#4a5168;font-weight:700}
+/* keypad nominal (sheet transaksi) */
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}
+.keypad button{
+  height:46px;border-radius:13px;
+  font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--txt);
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015)),#0d1018;
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  transition:transform .14s var(--ease-out),opacity .14s var(--ease-out);
+}
+.keypad button.k-alt{font-size:15px;color:#b9b2ff}
+.keypad button:active{transform:scale(.95);opacity:.8}
 .cats{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
 .cat{
   position:relative;isolation:isolate;
@@ -441,6 +516,31 @@ input,select{font-family:inherit}
 .mrow .net{font-weight:750;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
 .mright{text-align:right;flex:0 0 auto}
 .carry{display:block;font-size:10px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+/* tren 6 bulan — bar berkelompok masuk vs keluar (HTML/CSS murni) */
+.trend-key{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:var(--muted)}
+.trend-key .dot{margin-left:6px}
+.trend{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.tcol{
+  display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;
+  padding:8px 2px 7px;border-radius:13px;border:1px solid transparent;
+  transition:transform .18s var(--ease-out),opacity .18s var(--ease-out);
+}
+.tcol.on{background:rgba(124,108,255,.11);border-color:rgba(124,108,255,.38)}
+.tbars{height:92px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.tb{
+  width:38%;max-width:15px;height:var(--h,0%);border-radius:5px 5px 2px 2px;
+  transform-origin:50% 100%;
+}
+.tb.g{background:linear-gradient(180deg,#3ff0a2,#14a868);box-shadow:0 0 10px -2px rgba(34,214,138,.55)}
+.tb.r{background:linear-gradient(180deg,#ff7a8c,#d63a52);box-shadow:0 0 10px -2px rgba(255,92,114,.5)}
+.tb.zero{height:2px;opacity:.35;box-shadow:none}
+.tb.tb-in{animation:tbGrow .38s var(--ease-out) calc(var(--i,0) * 26ms) backwards}
+.tm{font-size:10.5px;font-weight:650;color:var(--muted);letter-spacing:.2px}
+.tcol.on .tm{color:#c9c2ff}
+.tv{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.tv .g{color:var(--green)} .tv .r{color:#ff8b9b}
+/* beranda: fade-up berjenjang sekali saat init */
+.rise{animation:riseIn .42s var(--ease-out) calc(var(--i,0) * 45ms) backwards}
 .view{display:none}
 .view.on{display:block}
 .view.view-in-r{animation:viewInR .24s var(--ease-out)}
@@ -534,17 +634,30 @@ button:focus-visible,input:focus-visible,select:focus-visible{
   55%{transform:translateY(-16px) scale(1.06)}
   100%{transform:translateY(-14px) scale(1)}
 }
+@keyframes riseIn{
+  from{opacity:0;transform:translate3d(0,10px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes tbGrow{
+  from{transform:scaleY(0)}
+  to{transform:scaleY(1)}
+}
+@keyframes syncPulse{
+  0%{transform:scale(1);opacity:.85}
+  100%{transform:scale(2.4);opacity:0}
+}
 
 /* ── reduced motion ── */
 @media (prefers-reduced-motion:reduce){
   .sheet,.sheet.on,.backdrop,.nav-in::before,.nav button,.nav button svg,.nav .fab,.nav .fab svg,
   .btn-primary,.btn-ghost,.icon-btn,.chip,.chip::before,.cat,.cat::before,.cat b,
-  .row,.mrow,.hero-edit,.toast{
+  .row,.mrow,.hero-edit,.toast,.tcol,.keypad button,.filter-search{
     transition:none!important;
     animation:none!important;
   }
   .view.view-in-r,.view.view-in-l,.chip.chip-pop,.cat.cat-pop,
-  .row.row-in,.donut-arc,.legend .li.li-in,.nav button.nav-pop svg,.nav .fab.fab-bounce{
+  .row.row-in,.donut-arc,.legend .li.li-in,.nav button.nav-pop svg,.nav .fab.fab-bounce,
+  .rise,.tb.tb-in,.sync-dot[data-state="wait"]::after{
     animation:none!important;
   }
 }
