@@ -1,5 +1,5 @@
 /* Dompet service worker — network-first, cache sebagai fallback offline */
-const CACHE = 'dompet-v2';
+const CACHE = 'dompet-v4';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.json',
                 './icon-192.png', './icon-512.png', './icon-mask.png'];
 

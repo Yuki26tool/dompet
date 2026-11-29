@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c1020">
+<meta name="theme-color" content="#F4F5FA">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=53">
 </head>
 <body>
 
@@ -54,36 +54,36 @@
 
       <div class="flow-note" id="hFlowNote">—</div>
 
-      <div class="flow flow-sav">
-        <div class="cell">
+      <div class="hero-strip">
+        <div class="hs-col">
           <div class="k"><i class="dot b"></i>Tabungan</div>
           <div class="v b" id="hSav">Rp 0</div>
           <div class="vs" id="hSavSub">tidak termasuk arus kas</div>
         </div>
-        <div class="cell">
+        <div class="hs-col">
           <div class="k"><i class="dot a"></i>Aset</div>
           <div class="v a" id="hAst">Rp 0</div>
           <div class="vs" id="hAstSub">tidak termasuk arus kas</div>
         </div>
-      </div>
-
-      <div class="flow flow-sav">
-        <div class="cell">
+        <div class="hs-col">
           <div class="k"><i class="dot" style="background:#ff9f1c;box-shadow:0 0 8px #ff9f1c"></i>Pinjaman</div>
           <div class="v" id="hDbt" style="color:#ff9f1c">Rp 0</div>
           <div class="vs" id="hDbtSub">tidak termasuk arus kas</div>
         </div>
       </div>
 
-      <div class="networth">
-        <span>Total kekayaan</span>
-        <b id="hNet">Rp 0</b>
+      <div class="hero-foot">
+        <div class="hf-col">
+          <span>Total kekayaan</span>
+          <b id="hNet">Rp 0</b>
+        </div>
+        <div class="hf-col hf-debt">
+          <span>Hutang / Pinjaman Lo</span>
+          <b id="hDebt">Rp 0</b>
+        </div>
       </div>
 
-      <div class="debt-row">
-        <span>Hutang / Pinjaman Lo</span>
-        <b id="hDebt">Rp 0</b>
-      </div>
+      <svg class="hero-spark" id="hSpark" viewBox="0 0 320 36" aria-hidden="true"></svg>
     </div>
 
     <div class="banner" id="demoBanner">
@@ -315,7 +315,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="sync.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="sync.js?v=53"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>

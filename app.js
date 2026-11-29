@@ -356,6 +356,62 @@ function renderHome(){
   document.getElementById('demoBanner').classList.toggle('hidden', !db.demo);
   document.getElementById('btnSeeAll').textContent =
     list.length > 12 && !showAll ? `Lihat semua (${list.length})` : 'Statistik ›';
+  try { renderSpark(); } catch(e) {}
+}
+
+function renderSpark(){
+  const svg = document.getElementById('hSpark');
+  if (!svg) return;
+  svg.innerHTML = '';
+  const hasTx = Array.isArray(db && db.tx) && db.tx.some(t => !t.deleted);
+  const hasOpen = !!(db && db.opening && db.opening.amount);
+  if (!hasTx && !hasOpen) return;
+  const keys = [];
+  for (let i = 5; i >= 0; i--) keys.push(shiftMonth(cursor, -i));
+  const vals = keys.map(k => {
+    const l = inMonth(k);
+    const tin = l.filter(t => t.type === 'in').reduce((a, t) => a + t.amt, 0);
+    const tout = l.filter(t => t.type === 'out').reduce((a, t) => a + t.amt, 0);
+    return openingOf(k) + tin - tout;
+  });
+  if (vals.every(v => v === 0)) return;
+  const W = Math.round(svg.clientWidth) || 320;
+  const H = 36;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const padX = 5, padTop = 6, padBot = 4;
+  const min = Math.min(...vals), max = Math.max(...vals), span = max - min;
+  const pts = vals.map((v, i) => {
+    const x = padX + (i / (vals.length - 1)) * (W - padX * 2);
+    const y = span === 0 ? H / 2 : padTop + (1 - (v - min) / span) * (H - padTop - padBot);
+    return [x, y];
+  });
+  const ns = 'http://www.w3.org/2000/svg';
+  const polyPts = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area = document.createElementNS(ns, 'polygon');
+  area.setAttribute('points', `${pts[0][0].toFixed(1)},${H} ${polyPts} ${pts[pts.length - 1][0].toFixed(1)},${H}`);
+  area.setAttribute('fill', 'rgba(255,255,255,0.10)');
+  svg.appendChild(area);
+  const line = document.createElementNS(ns, 'polyline');
+  line.setAttribute('points', polyPts);
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', 'rgba(255,255,255,0.70)');
+  line.setAttribute('stroke-width', '1.75');
+  line.setAttribute('stroke-linecap', 'round');
+  line.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(line);
+  const last = pts[pts.length - 1];
+  const halo = document.createElementNS(ns, 'circle');
+  halo.setAttribute('cx', last[0].toFixed(1));
+  halo.setAttribute('cy', last[1].toFixed(1));
+  halo.setAttribute('r', '5.5');
+  halo.setAttribute('fill', 'rgba(255,255,255,0.20)');
+  svg.appendChild(halo);
+  const dot = document.createElementNS(ns, 'circle');
+  dot.setAttribute('cx', last[0].toFixed(1));
+  dot.setAttribute('cy', last[1].toFixed(1));
+  dot.setAttribute('r', '2.8');
+  dot.setAttribute('fill', 'rgba(255,255,255,0.92)');
+  svg.appendChild(dot);
 }
 
 function renderDonut(list, tout){
@@ -389,7 +445,7 @@ function renderDonut(list, tout){
     el.setAttribute('cx', 59); el.setAttribute('cy', 59); el.setAttribute('r', 46);
     el.setAttribute('fill', 'none');
     el.setAttribute('stroke', c.c);
-    el.setAttribute('stroke-width', 15);
+    el.setAttribute('stroke-width', 11);
     el.setAttribute('stroke-linecap', 'butt');
     el.setAttribute('stroke-dasharray', `${Math.max(len - 2.5, 1)} ${C}`);
     el.setAttribute('stroke-dashoffset', -off);
