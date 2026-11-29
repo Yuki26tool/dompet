@@ -6,7 +6,7 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#ga)"/>
-  <path fill="#ffffff" fill-rule="evenodd" d="M168 128h112a128 128 0 1 1 0 256H168z M214 174h62a82 82 0 1 1 0 164h-62z"/>
+  <g transform="translate(-32 0)"><path fill="#ffffff" fill-rule="evenodd" d="M168 128h112a128 128 0 1 1 0 256H168z M214 174h62a82 82 0 1 1 0 164h-62z"/>
   <rect x="196" y="238" width="196" height="36" rx="18" fill="#6A55E9"/>
-  <circle cx="352" cy="256" r="9" fill="#ffffff"/>
+  <circle cx="352" cy="256" r="9" fill="#ffffff"/></g>
 </svg>
