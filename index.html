@@ -8,10 +8,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Dompet — Catatan Keuangan</title>
-<link rel="manifest" href="manifest.json?v=56">
+<link rel="manifest" href="manifest.json?v=57">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
 </head>
 <body>
 
@@ -19,7 +19,7 @@
 
   <header class="top">
     <div class="brand">
-      <div class="logo"><img src="logo-mark.png?v=56" alt="Dompet" width="40" height="40"></div>
+      <div class="logo"><img src="logo-mark.png?v=57" alt="Dompet" width="40" height="40"></div>
       <div>
         <h1>Dompet</h1>
         <small id="greet">Catatan keuangan lo</small>
@@ -42,11 +42,11 @@
       <div class="bal" id="hBal">Rp 0</div>
       <div class="sub" id="hSub">—</div>
       <div class="flow">
-        <div class="cell">
+        <div class="cell tap" id="cellIn">
           <div class="k"><i class="dot g"></i>Masuk</div>
           <div class="v g" id="hIn">Rp 0</div>
         </div>
-        <div class="cell">
+        <div class="cell tap" id="cellOut">
           <div class="k"><i class="dot r"></i>Keluar</div>
           <div class="v r" id="hOut">Rp 0</div>
         </div>
@@ -55,17 +55,17 @@
       <div class="flow-note" id="hFlowNote">—</div>
 
       <div class="hero-strip">
-        <div class="hs-col">
+        <div class="hs-col tap" id="hsSav">
           <div class="k"><i class="dot b"></i>Tabungan</div>
           <div class="v b" id="hSav">Rp 0</div>
           <div class="vs" id="hSavSub">tidak termasuk arus kas</div>
         </div>
-        <div class="hs-col">
+        <div class="hs-col tap" id="hsAst">
           <div class="k"><i class="dot a"></i>Aset</div>
           <div class="v a" id="hAst">Rp 0</div>
           <div class="vs" id="hAstSub">tidak termasuk arus kas</div>
         </div>
-        <div class="hs-col">
+        <div class="hs-col tap" id="hsDbt">
           <div class="k"><i class="dot" style="background:#ff9f1c;box-shadow:0 0 8px #ff9f1c"></i>Pinjaman</div>
           <div class="v" id="hDbt" style="color:#ff9f1c">Rp 0</div>
           <div class="vs" id="hDbtSub">tidak termasuk arus kas</div>
@@ -73,11 +73,11 @@
       </div>
 
       <div class="hero-foot">
-        <div class="hf-col">
+        <div class="hf-col tap" id="hfNet">
           <span>Total kekayaan</span>
           <b id="hNet">Rp 0</b>
         </div>
-        <div class="hf-col hf-debt">
+        <div class="hf-col hf-debt tap" id="hfDebt">
           <span>Hutang / Pinjaman Lo</span>
           <b id="hDebt">Rp 0</b>
         </div>
@@ -297,6 +297,15 @@
   <button class="btn-ghost" id="btnCloseDetail">Tutup</button>
 </div>
 
+<!-- riwayat semua bulan -->
+<div class="sheet" id="sheetHistory">
+  <div class="grab"></div>
+  <h3 id="histTitle">Riwayat</h3>
+  <div id="histSummary"></div>
+  <div id="histBody"></div>
+  <button class="btn-ghost" id="btnCloseHistory">Tutup</button>
+</div>
+
 <nav class="nav">
   <div class="nav-in">
     <button class="on" data-view="home">
@@ -315,7 +324,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="sync.js?v=56"></script>
-<script src="app.js?v=56"></script>
+<script src="sync.js?v=57"></script>
+<script src="app.js?v=57"></script>
 </body>
 </html>

@@ -499,6 +499,10 @@ input,select{font-family:inherit}
 #detailBody div[style*="color:#4cc9f0"]{color:#0284C7!important}
 #detailBody div[style*="color:#ffb340"]{color:#C97200!important}
 #detailBody div[style*="color:#ff9f1c"]{color:#D96508!important}
+.tap{cursor:pointer;transition:transform .15s ease}
+.tap:active{transform:scale(.97)}
+#sheetHistory .networth{margin-bottom:14px}
+#sheetHistory .list{margin-bottom:6px}
 /* segmented */
 .seg{display:flex;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
 /* Warna aktif pakai ::before, bukan background+box-shadow di tombol.

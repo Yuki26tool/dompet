@@ -795,6 +795,88 @@ function drow(k, v){
     <span style="color:#8b93a7">${k}</span><span style="font-weight:600">${v}</span></div>`;
 }
 
+/* ---------- riwayat semua bulan (dari kartu hero) ---------- */
+function openHistory(mode){
+  renderHistory(mode);
+  showSheet('sheetHistory');
+}
+
+function histRow(t){
+  const c = catOf(t.cat, t.type);
+  const sign = t.type === 'in' ? '+' : t.type === 'out' ? '−' : '';
+  const cls = t.type === 'in' ? 'g' : t.type === 'out' ? 'r' : 'b';
+  return `<div class="row" data-id="${t.id}">
+    <div class="av" style="background:${c.c}24;border-color:${c.c}55">${c.i}</div>
+    <div class="body">
+      <div class="t">${esc(t.note || c.n)}</div>
+      <div class="c"><span style="color:${c.c}">${c.n}</span> · ${dayLabel(t.date)}</div>
+    </div>
+    <div class="amt ${cls}">${sign}${rp(t.amt, true).replace('Rp ','')}</div>
+  </div>`;
+}
+
+function renderHistory(mode){
+  const title = document.getElementById('histTitle');
+  const sum = document.getElementById('histSummary');
+  const body = document.getElementById('histBody');
+  const LABEL = { in:'Masuk', out:'Keluar', sav:'Tabungan', ast:'Aset', dbt:'Pinjaman' };
+
+  if (mode === 'net'){
+    title.textContent = 'Riwayat Total Kekayaan';
+    const nowK = monthKey(new Date());
+    const cur = closingOf(nowK) + saveTotalAt(nowK,'sav') + saveTotalAt(nowK,'ast') - saveTotalAt(nowK,'dbt');
+    sum.innerHTML = `<div class="networth"><span>Total kekayaan sekarang</span><b>${rp(cur)}</b></div>`;
+    const months = new Set(db.tx.filter(t => !t.deleted).map(t => t.date.slice(0,7)));
+    if (db.opening && db.opening.month) months.add(db.opening.month);
+    months.add(nowK);
+    const sorted = [...months].filter(k => k <= nowK).sort().reverse();
+    if (!sorted.length){
+      body.innerHTML = '<div class="empty empty-rich"><div class="empty-ico">📭</div><b>Belum ada data</b><span>Catat transaksi dulu buat lihat riwayat kekayaan.</span></div>';
+      return;
+    }
+    body.innerHTML = sorted.map(k => {
+      const sal = closingOf(k), sv = saveTotalAt(k,'sav'), as = saveTotalAt(k,'ast'), db2 = saveTotalAt(k,'dbt');
+      const nw = sal + sv + as - db2;
+      return `<div class="row hist-month" data-m="${k}">
+        <div class="body">
+          <div class="t">${monthLabel(k)}</div>
+          <div class="c">Saldo ${rp(sal,true)} · Tabungan ${rp(sv,true)} · Aset ${rp(as,true)} · Pinjaman ${rp(db2,true)}</div>
+        </div>
+        <div class="amt">${rp(nw, true).replace('Rp ','')}</div>
+      </div>`;
+    }).join('');
+    body.querySelectorAll('.hist-month').forEach(el => el.onclick = () => {
+      cursor = el.dataset.m; showAll = false; closeSheets(); renderAll(); switchView('home');
+    });
+    return;
+  }
+
+  // mode = type transaksi
+  title.textContent = 'Riwayat ' + LABEL[mode];
+  const recs = db.tx.filter(t => !t.deleted && t.type === mode)
+    .sort((a,b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const total = (mode === 'in' || mode === 'out')
+    ? recs.reduce((a,t) => a + t.amt, 0)
+    : saveTotal(mode);
+  const sumLabel = (mode === 'in' || mode === 'out') ? 'Total semua bulan' : 'Total sekarang';
+  sum.innerHTML = `<div class="networth"><span>${sumLabel}</span><b>${rp(total)}</b></div>`;
+  if (!recs.length){
+    body.innerHTML = `<div class="empty empty-rich"><div class="empty-ico">📭</div><b>Belum ada catatan</b><span>Belum ada riwayat ${LABEL[mode].toLowerCase()} sama sekali.</span></div>`;
+    return;
+  }
+  const groups = {};
+  recs.forEach(t => { const k = t.date.slice(0,7); (groups[k] = groups[k] || []).push(t); });
+  body.innerHTML = Object.keys(groups).sort().reverse().map(k => {
+    const items = groups[k];
+    const sub = items.reduce((a,t) => a + t.amt, 0);
+    const col = mode === 'in' ? '#22d68a' : mode === 'out' ? '#ff8b9b' : typeCol(mode);
+    return `<div class="dayhead"><span>${monthLabel(k)}</span><span class="net" style="color:${col}">${rp(sub, true).replace('Rp ','')}</span></div><div class="list">${items.map(histRow).join('')}</div>`;
+  }).join('');
+  body.querySelectorAll('.row').forEach(r => r.onclick = () => {
+    const id = r.dataset.id; closeSheets(); setTimeout(() => openDetail(id), 120);
+  });
+}
+
 /* ---------- sheets ---------- */
 function showSheet(id){
   document.getElementById('backdrop').classList.add('on');
@@ -967,6 +1049,14 @@ function init(){
   document.getElementById('btnSaldoAwal').onclick = openSaldo;
   document.getElementById('btnSaveSaldo').onclick = saveSaldo;
   document.getElementById('btnCloseSaldo').onclick = closeSheets;
+  document.getElementById('cellIn').onclick = () => openHistory('in');
+  document.getElementById('cellOut').onclick = () => openHistory('out');
+  document.getElementById('hsSav').onclick = () => openHistory('sav');
+  document.getElementById('hsAst').onclick = () => openHistory('ast');
+  document.getElementById('hsDbt').onclick = () => openHistory('dbt');
+  document.getElementById('hfNet').onclick = () => openHistory('net');
+  document.getElementById('hfDebt').onclick = () => openHistory('dbt');
+  document.getElementById('btnCloseHistory').onclick = closeSheets;
   document.getElementById('btnClearDemo').onclick = () => {
     if (!confirm('Hapus semua data contoh dan mulai dari nol?')) return;
     db = { tx: [], opening: null };
